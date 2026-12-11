@@ -165,10 +165,12 @@
 
             // Update the label of the dummy option once another option is added to the list
             const dummy = cj("#manual_match_contact_selector option[value=0]");
-            dummy.text(" -- select a contact -- ");
+            dummy.text("{/literal}{ts escape='js' domain='org.project60.banking'}-- select a contact --{/ts}{literal}");
 
             // Remove the dummy option if there is a 100% match
-            if (percent === 1) dummy.remove();
+            if (percent === 1) {
+              dummy.remove();
+            }
 
             // ...add to selector list
             cj("#manual_match_contact_selector").append(item);

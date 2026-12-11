@@ -140,7 +140,7 @@
             // generate precision indicator
             var percent = 1.0; // default value
             if (contact.id in contact_ids2probability)
-              percent = contact_ids2probability[contact.id];
+              percent = parseFloat(contact_ids2probability[contact.id]);
             percent_string = Math.floor(percent * 100.0) + "%";
             if (percent < 0.1) {
               percent_string = "0" + percent_string;
@@ -163,8 +163,14 @@
               var item = "<option value=\""+ contact.id + "\">"+item_label+"</option>";
             }
 
-            // remove dummy if still in there...
-            cj("#manual_match_contact_selector option[value=0]").remove();
+            // Update the label of the dummy option once another option is added to the list
+            const dummy = cj("#manual_match_contact_selector option[value=0]");
+            dummy.text("{/literal}{ts escape='js' domain='org.project60.banking'}-- select a contact --{/ts}{literal}");
+
+            // Remove the dummy option if there is a 100% match
+            if (percent === 1) {
+              dummy.remove();
+            }
 
             // ...add to selector list
             cj("#manual_match_contact_selector").append(item);

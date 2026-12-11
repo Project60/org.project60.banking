@@ -409,6 +409,44 @@ class CRM_Banking_RegexAnalyserTest extends CRM_Banking_TestBase {
   }
 
   /**
+   * Test the 'lookup' action when nothing is found: the field stays unset, and the analyser goes on.
+   *
+   * @covers \Civi\Banking\Matcher\RegexAnalyser\ActionHandlers\LookupRegexAnalyserActionHandler
+   */
+  public function testLookupActionNotFound(): void {
+    // setup
+    $transaction_id = $this->createTransaction([
+      'ex_id' => 'testLookupActionNotFound',
+    ]);
+    $this->createRegexAnalyser(
+        [
+            [
+              'fields' => ['ex_id'],
+              'pattern' => '/^(?P<match>.*)$/',
+              'actions' => [
+                    [
+                      'action' => 'lookup:Contact,id,external_identifier',
+                      'from' => 'match',
+                      'to' => 'contact_id',
+                    ],
+                    [
+                      'action' => 'set',
+                      'to' => 'after_lookup',
+                      'value' => 'yes',
+                    ],
+              ],
+            ],
+        ]
+    );
+
+    // check result
+    $this->runMatchers([$transaction_id]);
+    $data_parsed = $this->getTransactionDataParsed($transaction_id);
+    static::assertArrayNotHasKey('contact_id', $data_parsed, 'lookup set a value without a match');
+    static::assertEquals('yes', $data_parsed['after_lookup'] ?? NULL, 'the analyser stopped after the lookup');
+  }
+
+  /**
    * Test the 'api' action.
    *
    * @covers \Civi\Banking\Matcher\RegexAnalyser\ActionHandlers\ApiRegexAnalyserActionHandler

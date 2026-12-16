@@ -246,10 +246,7 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
 
     $ajaxParameters = CRM_Core_Page_AJAX::defaultSortAndPagerParams();
     $ajaxParameters += CRM_Core_Page_AJAX::validateParams([], $optionalAjaxParameters);
-    // The page size comes from the request. Without a limit, one request could
-    // still sort and join every matching transaction.
     $ajaxParameters['rp'] = max(1, min((int) $ajaxParameters['rp'], self::MAXIMUM_PAGE_SIZE));
-    // The offset comes from the request as well. SQL accepts no negative offset.
     $ajaxParameters['offset'] = max(0, (int) $ajaxParameters['offset']);
 
     $sortByComponents = explode(' ', $ajaxParameters['sortBy'] ?? '', 3);
@@ -398,11 +395,8 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
 
     $whereClausesAsString = implode("\n", $whereClauses);
 
-    // Select the page of transaction IDs on civicrm_bank_tx alone first, and
-    // join the account data to those rows only. Joining the account references
-    // before GROUP BY and LIMIT made MySQL copy every matching transaction,
-    // including data_raw and data_parsed, into a temporary table before the
-    // page was cut; without a filter that is the whole table.
+    // The page is selected on civicrm_bank_tx alone, so that the database
+    // applies LIMIT before it joins the account data.
     $data_sql_query =
         "SELECT
             tx.*,
@@ -464,8 +458,6 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
         ORDER BY
             {$sortBy}";
 
-    // The filters only use columns of civicrm_bank_tx, so the count needs no
-    // joins.
     $count_sql_query = "
         SELECT COUNT(*)
         FROM

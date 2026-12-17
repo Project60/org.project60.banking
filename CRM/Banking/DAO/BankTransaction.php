@@ -592,8 +592,8 @@ class CRM_Banking_DAO_BankTransaction extends CRM_Core_DAO {
         'localizable' => FALSE,
         'sig' => 'civicrm_bank_tx::0::booking_date',
       ],
-      'FK_civicrm_bank_tx_status_id' => [
-        'name' => 'FK_civicrm_bank_tx_status_id',
+      'status_id' => [
+        'name' => 'status_id',
         'field' => [
           0 => 'status_id',
         ],

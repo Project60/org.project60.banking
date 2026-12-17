@@ -116,7 +116,7 @@
     </html>
   </field>
   <index>
-    <name>FK_civicrm_bank_tx_status_id</name>
+    <name>status_id</name>
     <fieldName>status_id</fieldName>
   </index>
 

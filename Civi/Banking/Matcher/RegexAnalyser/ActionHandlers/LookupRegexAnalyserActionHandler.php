@@ -45,8 +45,14 @@ final class LookupRegexAnalyserActionHandler implements RegexAnalyserActionHandl
     $matchContext->setLogTimer('regex:lookup');
 
     $matchContext->logMessage("Calling API {$params[0]}.getsingle: " . json_encode($query), 'debug');
-    /** @var array<string, mixed> $result */
-    $result = civicrm_api3($params[0], 'getsingle', $query);
+    try {
+      /** @var array<string, mixed> $result */
+      $result = civicrm_api3($params[0], 'getsingle', $query);
+    }
+    catch (\CRM_Core_Exception $e) {
+      // Nothing (or more than one record) found: continue with the error result
+      $result = $e->getErrorData();
+    }
     $matchContext->logMessage('API result: ' . json_encode($result), 'debug');
     $matchContext->logTime("API {$params[0]}.getsingle", 'regex:lookup');
 

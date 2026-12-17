@@ -39,6 +39,11 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
   private const CUSTOM_DATA_KEY_LIST_ELEMENT_PREFIX = 'custom_data_key_list_';
   private const CUSTOM_DATA_VALUE_ELEMENT_PREFIX = 'custom_data_value_';
 
+  /**
+   * The largest page size the result table offers.
+   */
+  private const MAXIMUM_PAGE_SIZE = 100;
+
   public function buildQuickForm() {
     $this->setTitle(E::ts('Find CiviBanking Transactions'));
 
@@ -241,6 +246,8 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
 
     $ajaxParameters = CRM_Core_Page_AJAX::defaultSortAndPagerParams();
     $ajaxParameters += CRM_Core_Page_AJAX::validateParams([], $optionalAjaxParameters);
+    $ajaxParameters['rp'] = max(1, min((int) $ajaxParameters['rp'], self::MAXIMUM_PAGE_SIZE));
+    $ajaxParameters['offset'] = max(0, (int) $ajaxParameters['offset']);
 
     $sortByComponents = explode(' ', $ajaxParameters['sortBy'] ?? '', 3);
 
@@ -395,6 +402,8 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
 
     $whereClausesAsString = implode("\n", $whereClauses);
 
+    // The page is selected on civicrm_bank_tx alone, so that the database
+    // applies LIMIT before it joins the account data.
     $data_sql_query =
         "SELECT
             tx.*,
@@ -403,14 +412,44 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
             tx_status.label           AS status_label,
             our_account.id            AS our_account_id,
             our_account.data_parsed   AS our_account_data,
-            GROUP_CONCAT(CONCAT(our_account_reference.reference, ',', our_account_reference.reference_type_id))
-                                      AS our_account_references,
+            (
+                SELECT GROUP_CONCAT(CONCAT(our_account_reference.reference, ',', our_account_reference.reference_type_id))
+                FROM civicrm_bank_account_reference AS our_account_reference
+                WHERE our_account_reference.ba_id = tx.ba_id
+            )                         AS our_account_references,
             other_account.id          AS other_account_id,
             other_account.data_parsed AS other_account_data,
-            GROUP_CONCAT(CONCAT(other_account_reference.reference, ',', other_account_reference.reference_type_id))
-                                      AS other_account_references
+            (
+                SELECT GROUP_CONCAT(CONCAT(other_account_reference.reference, ',', other_account_reference.reference_type_id))
+                FROM civicrm_bank_account_reference AS other_account_reference
+                WHERE other_account_reference.ba_id = tx.party_ba_id
+            )                         AS other_account_references
         FROM
+            (
+                SELECT
+                    tx.id,
+                    DATE(tx.value_date) AS `date`,
+                    (
+                        SELECT tx_status.label
+                        FROM civicrm_option_value AS tx_status
+                        WHERE tx_status.id = tx.status_id
+                    )                   AS status_label
+                FROM
+                    civicrm_bank_tx AS tx
+                WHERE
+                    TRUE
+                    {$whereClausesAsString}
+                ORDER BY
+                    {$sortBy}
+                LIMIT
+                    %1
+                OFFSET
+                    %2
+            ) AS page
+        INNER JOIN
             civicrm_bank_tx AS tx
+                ON
+                    tx.id = page.id
         LEFT JOIN
             civicrm_option_value AS tx_status
                 ON
@@ -419,50 +458,17 @@ class CRM_Banking_Form_StatementSearch extends CRM_Core_Form {
             civicrm_bank_account AS our_account
                 ON
                     our_account.id = tx.ba_id
-        LEFT JOIN
-            civicrm_bank_account_reference AS our_account_reference
-                ON
-                    our_account_reference.ba_id = tx.ba_id
         LEFT JOIN
             civicrm_bank_account AS other_account
                 ON
                     other_account.id = tx.party_ba_id
-        LEFT JOIN
-            civicrm_bank_account_reference AS other_account_reference
-                ON
-                    other_account_reference.ba_id = tx.party_ba_id
-        WHERE
-            TRUE
-            {$whereClausesAsString}
-        GROUP BY
-            tx.id
         ORDER BY
-            {$sortBy}
-        LIMIT
-            %1
-        OFFSET
-            %2";
+            {$sortBy}";
 
     $count_sql_query = "
-        SELECT COUNT(DISTINCT(tx.id))
+        SELECT COUNT(*)
         FROM
             civicrm_bank_tx AS tx
-        LEFT JOIN
-            civicrm_option_value AS tx_status
-                ON
-                    tx_status.id = tx.status_id
-        LEFT JOIN
-            civicrm_bank_account AS our_account
-                ON
-                    our_account.id = tx.ba_id
-        LEFT JOIN
-            civicrm_bank_account_reference AS our_account_reference
-                ON
-                    our_account_reference.id = tx.ba_id
-        LEFT JOIN
-            civicrm_bank_account_reference AS other_account
-                ON
-                    other_account.id = tx.party_ba_id
         WHERE
             TRUE
             {$whereClausesAsString}";

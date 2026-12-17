@@ -74,6 +74,8 @@ CREATE TABLE IF NOT EXISTS `civicrm_bank_tx` (
      `suggestions` text    COMMENT 'A JSON-formatted array containing suggestions',
     PRIMARY KEY ( `id` ),
     UNIQUE INDEX `bank_reference`(bank_reference),
+    INDEX `booking_date`(booking_date),
+    INDEX `status_id`(status_id),
     CONSTRAINT FK_civicrm_bank_tx_ba_id FOREIGN KEY (`ba_id`) REFERENCES `civicrm_bank_account`(`id`) ON DELETE SET NULL,          CONSTRAINT FK_civicrm_bank_tx_party_ba_id FOREIGN KEY (`party_ba_id`) REFERENCES `civicrm_bank_account`(`id`) ON DELETE SET NULL,          CONSTRAINT FK_civicrm_bank_tx_tx_batch_id FOREIGN KEY (`tx_batch_id`) REFERENCES `civicrm_bank_tx_batch`(`id`) ON DELETE SET NULL
 )  ENGINE=InnoDB DEFAULT CHARACTER SET utf8 COLLATE utf8_unicode_ci  ;
 

@@ -292,4 +292,23 @@ class CRM_Banking_Upgrader extends CRM_Extension_Upgrader_Base {
     return TRUE;
   }
 
+  /**
+   * Index the default sort column and the status filter of the transaction
+   * search, unless an index already starts with that column.
+   *
+   * @return TRUE on success
+   */
+  public function upgrade_0806() {
+    $this->ctx->log->info('Applying update 0806');
+    foreach (['booking_date', 'status_id'] as $column) {
+      $existingIndex = CRM_Core_DAO::singleValueQuery(
+        "SHOW INDEX FROM civicrm_bank_tx WHERE Column_name = '{$column}' AND Seq_in_index = 1"
+      );
+      if ($existingIndex === NULL) {
+        $this->executeSql("ALTER TABLE civicrm_bank_tx ADD INDEX `{$column}` (`{$column}`);");
+      }
+    }
+    return TRUE;
+  }
+
 }

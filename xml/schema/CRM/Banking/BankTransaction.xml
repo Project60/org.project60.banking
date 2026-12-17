@@ -63,6 +63,10 @@
       <formatType>activityDateTime</formatType>
     </html>
   </field>
+  <index>
+    <name>booking_date</name>
+    <fieldName>booking_date</fieldName>
+  </index>
 
   <field>
     <name>amount</name>
@@ -111,6 +115,10 @@
       <type>Select</type>
     </html>
   </field>
+  <index>
+    <name>status_id</name>
+    <fieldName>status_id</fieldName>
+  </index>
 
   <field>
     <name>data_raw</name>

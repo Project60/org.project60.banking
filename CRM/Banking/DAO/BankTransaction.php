@@ -584,6 +584,22 @@ class CRM_Banking_DAO_BankTransaction extends CRM_Core_DAO {
         'unique' => TRUE,
         'sig' => 'civicrm_bank_tx::1::bank_reference',
       ],
+      'booking_date' => [
+        'name' => 'booking_date',
+        'field' => [
+          0 => 'booking_date',
+        ],
+        'localizable' => FALSE,
+        'sig' => 'civicrm_bank_tx::0::booking_date',
+      ],
+      'status_id' => [
+        'name' => 'status_id',
+        'field' => [
+          0 => 'status_id',
+        ],
+        'localizable' => FALSE,
+        'sig' => 'civicrm_bank_tx::0::status_id',
+      ],
     ];
     return ($localize && !empty($indices)) ? CRM_Core_DAO_AllCoreTables::multilingualize(__CLASS__, $indices) : $indices;
   }

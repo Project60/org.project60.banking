@@ -16,6 +16,7 @@
 
 declare(strict_types = 1);
 
+use Civi\Api4\Contribution;
 use CRM_Banking_ExtensionUtil as E;
 
 /**
@@ -187,16 +188,18 @@ class CRM_Banking_PluginImpl_Matcher_DefaultOptions extends CRM_Banking_PluginMo
 
         foreach ($cids as $cid) {
           if ($cid) {
-            $contribution = civicrm_api3('Contribution', 'getsingle', ['id' => $cid]);
-            if (!empty($contribution['is_error'])) {
+            $contribution = Contribution::get(FALSE)
+              ->addSelect('contact_id')
+              ->addWhere('id', '=', $cid)
+              ->execute()
+              ->first();
+            if ($contribution === NULL) {
               CRM_Core_Session::setStatus(sprintf(E::ts("Couldn't find contribution #%s"), $cid), E::ts('Error'), 'error');
               continue;
             }
 
             // save the account
-            if (!empty($contribution['contact_id'])) {
-              $this->storeAccountWithContact($btx, $contribution['contact_id']);
-            }
+            $this->storeAccountWithContact($btx, $contribution['contact_id']);
 
             $query = ['id' => $cid];
             $query['is_test'] = 0;
